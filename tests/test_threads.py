@@ -61,7 +61,7 @@ def test_successful_thread_creation_shows_confirmation_and_thread_card(client):
 def test_reset_restores_progress_to_thread_creation_position(client):
     created = client.get(
         "/threads/new",
-        params={"name": "Resettable", "kanda": 3, "sarga": 4},
+        params={"name": "Resettable", "kanda": 3, "sarga": 4, "sloka": 9},
         headers={"HX-Request": "true"},
     )
     thread_id = int(re.search(r'thread-card-(\d+)', created.text).group(1))

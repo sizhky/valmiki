@@ -1457,7 +1457,7 @@ def reset_thread_progress(thread_id: int, request: Request):
         result = conn.execute(
             '''
             UPDATE thread_progress SET kanda = start_kanda, sarga = start_sarga,
-                sloka_num = start_sloka_num, updated_at = CURRENT_TIMESTAMP
+                sloka_num = 1, updated_at = CURRENT_TIMESTAMP
             WHERE thread_id = ? AND thread_id IN (
                 SELECT id FROM reading_threads WHERE user_id = ?
             )
