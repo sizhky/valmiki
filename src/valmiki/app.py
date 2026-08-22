@@ -351,6 +351,9 @@ def _init_db():
                 kanda INTEGER NOT NULL,
                 sarga INTEGER NOT NULL,
                 sloka_num INTEGER NOT NULL,
+                start_kanda INTEGER NOT NULL,
+                start_sarga INTEGER NOT NULL,
+                start_sloka_num INTEGER NOT NULL,
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (thread_id) REFERENCES reading_threads(id) ON DELETE CASCADE
             )
@@ -429,6 +432,20 @@ def _init_db():
             conn.execute(
                 'ALTER TABLE reading_threads ADD COLUMN user_id INTEGER NOT NULL DEFAULT 1'
             )
+        progress_columns = {
+            row['name'] for row in conn.execute('PRAGMA table_info(thread_progress)')
+        }
+        for column in ('start_kanda', 'start_sarga', 'start_sloka_num'):
+            if column not in progress_columns:
+                conn.execute(f'ALTER TABLE thread_progress ADD COLUMN {column} INTEGER')
+        conn.execute(
+            '''
+            UPDATE thread_progress SET
+                start_kanda = COALESCE(start_kanda, kanda),
+                start_sarga = COALESCE(start_sarga, sarga),
+                start_sloka_num = COALESCE(start_sloka_num, sloka_num)
+            '''
+        )
         user = conn.execute(
             'SELECT id FROM users WHERE id = ? LIMIT 1',
             (DEFAULT_USER_ID,),
@@ -457,6 +474,19 @@ def _next_thread_name(user_id: int) -> str:
     return f'Thread {count + 1}'
 
 
+def _thread_name_exists(user_id: int, name: str) -> bool:
+    with _get_conn() as conn:
+        row = conn.execute(
+            '''
+            SELECT 1 FROM reading_threads
+            WHERE user_id = ? AND name = ? COLLATE NOCASE
+            LIMIT 1
+            ''',
+            (user_id, name),
+        ).fetchone()
+    return row is not None
+
+
 def _create_thread(name: str | None, kanda: int, sarga: int, sloka_num: int) -> int:
     return _create_thread_for_user(DEFAULT_USER_ID, name, kanda, sarga, sloka_num)
 
@@ -472,10 +502,12 @@ def _create_thread_for_user(user_id: int, name: str | None, kanda: int, sarga: i
         ).lastrowid
         conn.execute(
             '''
-            INSERT INTO thread_progress (thread_id, kanda, sarga, sloka_num)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO thread_progress (
+                thread_id, kanda, sarga, sloka_num,
+                start_kanda, start_sarga, start_sloka_num
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
             ''',
-            (thread_id, kanda, sarga, sloka_num),
+            (thread_id, kanda, sarga, sloka_num, kanda, sarga, sloka_num),
         )
     return int(thread_id)
 
@@ -528,15 +560,16 @@ def _update_progress(thread_id: int, kanda: int, sarga: int, sloka_num: int) -> 
     with _get_conn() as conn:
         conn.execute(
             '''
-            INSERT INTO thread_progress (thread_id, kanda, sarga, sloka_num)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO thread_progress (
+                thread_id, kanda, sarga, sloka_num, start_kanda, start_sarga, start_sloka_num
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(thread_id) DO UPDATE SET
                 kanda = excluded.kanda,
                 sarga = excluded.sarga,
                 sloka_num = excluded.sloka_num,
                 updated_at = CURRENT_TIMESTAMP
             ''',
-            (thread_id, kanda, sarga, sloka_num),
+            (thread_id, kanda, sarga, sloka_num, kanda, sarga, sloka_num),
         )
         conn.execute(
             'UPDATE reading_threads SET updated_at = CURRENT_TIMESTAMP WHERE id = ?',
@@ -588,7 +621,12 @@ def _ensure_legacy_bookmarks() -> None:
             (DEFAULT_USER_ID, 'Legacy Bookmarks', DEFAULT_LANGUAGE),
         ).lastrowid
         conn.execute(
-            'INSERT INTO thread_progress (thread_id, kanda, sarga, sloka_num) VALUES (?, 1, 1, 1)',
+            '''
+            INSERT INTO thread_progress (
+                thread_id, kanda, sarga, sloka_num,
+                start_kanda, start_sarga, start_sloka_num
+            ) VALUES (?, 1, 1, 1, 1, 1, 1)
+            ''',
             (thread_id,),
         )
         conn.execute(
@@ -989,6 +1027,16 @@ def _thread_card_fragment(thread):
             A('Bookmarks', href=_with_thread('/bookmarks', thread['id']),
               style='display:inline-block; padding:8px 12px; background:#1a1a1a; color:#fbbf24; text-decoration:none; border-radius:6px; font-size:0.95em'),
             Button(
+                'Reset reading progress', type='button',
+                style='padding:8px 12px; background:#2d2d2d; color:#fbbf24; border:none; border-radius:6px; cursor:pointer',
+                **{
+                    'hx-post': f'/threads/{thread["id"]}/reset-progress',
+                    'hx-target': f'#thread-card-{thread["id"]}',
+                    'hx-swap': 'outerHTML',
+                    'hx-confirm': 'Reset reading progress?',
+                },
+            ),
+            Button(
                 'Delete',
                 type='button',
                 style='display:inline-block; padding:8px 12px; background:#3a1a1a; color:#fbbf24; border:none; border-radius:6px; font-size:0.95em; cursor:pointer',
@@ -1295,13 +1343,26 @@ def new_thread(request: Request):
     if not user_id:
         return _login_redirect(request)
     name = request.query_params.get('name', '')
+    if name.strip() and _thread_name_exists(user_id, name.strip()):
+        return Div(
+            'Same name already exists',
+            role='alert',
+            style='padding:12px; background:#3a1a1a; border:1px solid #ef4444; color:#fecaca; border-radius:8px; margin-bottom:12px',
+        )
     kanda = _parse_int(request.query_params.get('kanda'), 1)
     sarga = _parse_int(request.query_params.get('sarga'), 1)
     sloka_num = _parse_int(request.query_params.get('sloka'), 1)
     thread_id = _create_thread_for_user(user_id, name, kanda, sarga, sloka_num)
     if request.headers.get('HX-Request') == 'true':
         thread = _get_thread(thread_id, user_id)
-        return _thread_card_fragment(thread)
+        return (
+            Div(
+                'Created',
+                role='status',
+                style='padding:12px; background:#14532d; border:1px solid #22c55e; color:#dcfce7; border-radius:8px; margin-bottom:12px',
+            ),
+            _thread_card_fragment(thread),
+        )
     return RedirectResponse(
         _with_thread(f'/kanda/{kanda}/sarga/{sarga}/sloka/{sloka_num}', thread_id)
     )
@@ -1385,6 +1446,27 @@ def delete_thread(thread_id: int, request: Request):
             (thread_id, user_id),
         )
     return Response('')
+
+
+@rt('/threads/{thread_id}/reset-progress', methods=['POST'])
+def reset_thread_progress(thread_id: int, request: Request):
+    user_id = _get_user_id(request)
+    if not user_id:
+        return _login_redirect(request)
+    with _get_conn() as conn:
+        result = conn.execute(
+            '''
+            UPDATE thread_progress SET kanda = start_kanda, sarga = start_sarga,
+                sloka_num = start_sloka_num, updated_at = CURRENT_TIMESTAMP
+            WHERE thread_id = ? AND thread_id IN (
+                SELECT id FROM reading_threads WHERE user_id = ?
+            )
+            ''',
+            (thread_id, user_id),
+        )
+    if result.rowcount == 0:
+        return Response('', status_code=404)
+    return _thread_card_fragment(_get_thread(thread_id, user_id))
 
 
 @rt('/')
