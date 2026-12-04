@@ -1695,8 +1695,6 @@ async def sloka(kanda: int, sarga: int, sloka_num: int, request: Request):
         )
 
     top_right_controls = [
-        A('⛶', href='#', id='fullscreen-btn',
-          style='text-decoration:none; font-size:1.5em; margin-left:15px'),
         A('🏠', href='/' if user_id else '/login',
           style='text-decoration:none; font-size:1.5em; margin-left:15px'),
     ]
@@ -1721,17 +1719,6 @@ async def sloka(kanda: int, sarga: int, sloka_num: int, request: Request):
 
     sloka_view = Div(
         *([mark_read_fragment] if mark_read_fragment else []),
-        # Rotation hint overlay
-        Div(
-            Span('🔄', style='font-size:1.5em'),
-            Div(
-                Div('Rotate your device for better reading', style='font-weight:600'),
-                Div('మెరుగైన పఠన అనుభవం కోసం మీ పరికరాన్ని అడ్డంగా తిప్పండి', style='font-size:0.9em; margin-top:4px; opacity:0.95'),
-                style='line-height:1.3'
-            ),
-            cls='rotation-hint'
-        ),
-
         # Sarga progress bar
         Div(
             Div(
@@ -1760,13 +1747,6 @@ async def sloka(kanda: int, sarga: int, sloka_num: int, request: Request):
         Div(
             *top_right_controls,
             style='position:fixed; top:20px; right:20px; z-index:1000; display:flex; gap:10px; align-items:center'
-        ),
-        
-        # Fullscreen hint (shown when user opted in)
-        Div(
-            'Tap to enter fullscreen',
-            id='fullscreen-hint',
-            style='display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#111; color:#fbbf24; padding:10px 14px; border:1px solid #333; border-radius:999px; z-index:1000; font-size:0.95em; cursor:pointer'
         ),
         
         # Main content with navigation
@@ -1886,12 +1866,6 @@ async def sloka(kanda: int, sarga: int, sloka_num: int, request: Request):
                 .pada { display: inline-block; }
                 .pada + .pada { margin-left: 1.2em; }
 
-                /* Rotation hint - hidden by default */
-                .rotation-hint {
-                    display: none !important;
-                }
-                
-                /* Show rotation hint ONLY on mobile/tablet portrait mode */
                 @media screen and (max-width: 1024px) and (orientation: portrait) {
                     /* Portrait: give side nav width back to the text; swipe replaces it */
                     .nav-col { display: none; }
@@ -1899,52 +1873,12 @@ async def sloka(kanda: int, sarga: int, sloka_num: int, request: Request):
                     /* Portrait: one pada per row; second pada indented, tight under the first */
                     .pada { display: block; }
                     .pada + .pada { margin-left: 0; padding-left: 1.5em; }
-                    .rotation-hint {
-                        display: flex !important;
-                        align-items: center;
-                        justify-content: center;
-                        gap: 12px;
-                        position: fixed;
-                        top: 56px;
-                        left: 0;
-                        right: 0;
-                        background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
-                        color: black;
-                        padding: 12px 20px;
-                        text-align: center;
-                        z-index: 900;
-                        font-weight: 600;
-                        font-size: 1.3em;
-                        box-shadow: 0 2px 10px rgba(251, 191, 36, 0.3);
-                        animation: slideDown 0.3s ease-out;
-                    }
-                    
-                    @keyframes slideDown {
-                        from { transform: translateY(-100%); }
-                        to { transform: translateY(0); }
-                    }
                 }
             ''')
         ),
         Body(
             sloka_view,
             Script('''
-                const requestFs = () => {
-                    const el = document.documentElement;
-                    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
-                    if (req) req.call(el);
-                };
-
-                const refreshFsHint = () => {
-                    const hint = document.getElementById('fullscreen-hint');
-                    if (!hint) return;
-                    if (localStorage.getItem('fsPreferred') === '1' && !document.fullscreenElement) {
-                        hint.style.display = 'flex';
-                    } else {
-                        hint.style.display = 'none';
-                    }
-                };
-
                 document.addEventListener('click', async (e) => {
                     const bookmarkLink = e.target.closest('#bookmark-link');
                     if (bookmarkLink) {
@@ -1956,24 +1890,8 @@ async def sloka(kanda: int, sarga: int, sloka_num: int, request: Request):
                         if (svg) svg.style.fill = data.bookmarked ? '#fbbf24' : 'none';
                         return;
                     }
-
-                    const fsBtn = e.target.closest('#fullscreen-btn');
-                    if (fsBtn) {
-                        e.preventDefault();
-                        localStorage.setItem('fsPreferred', '1');
-                        requestFs();
-                        refreshFsHint();
-                        return;
-                    }
-
-                    const fsHint = e.target.closest('#fullscreen-hint');
-                    if (fsHint) {
-                        requestFs();
-                        refreshFsHint();
-                    }
                 });
 
-                document.addEventListener('htmx:afterSwap', refreshFsHint);
                 document.addEventListener('htmx:responseError', (event) => {
                     const xhr = event.detail.xhr;
                     const errorId = xhr.getResponseHeader('x-request-id') || 'unknown';
@@ -1990,7 +1908,6 @@ async def sloka(kanda: int, sarga: int, sloka_num: int, request: Request):
                     });
                     alert('Could not reach Valmiki. Check your connection and try again.');
                 });
-                refreshFsHint();
             '''),
         )
     )
