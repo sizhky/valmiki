@@ -1816,7 +1816,7 @@ async def sloka(kanda: int, sarga: int, sloka_num: int, request: Request):
                 }}
             }};
             document.addEventListener('keydown', window._slokaKeyHandler);
-            // Swipe navigation for portrait, where .nav-col is hidden (reset handler on swap)
+            // Swipe navigation for touch screens, where .nav-col is hidden (reset handler on swap)
             if (window._slokaSwipe) {{
                 document.removeEventListener('touchstart', window._slokaSwipe.start);
                 document.removeEventListener('touchend', window._slokaSwipe.end);
@@ -1873,6 +1873,10 @@ async def sloka(kanda: int, sarga: int, sloka_num: int, request: Request):
                     /* Portrait: one pada per row; second pada indented, tight under the first */
                     .pada { display: block; }
                     .pada + .pada { margin-left: 0; padding-left: 1.5em; }
+                }
+                @media (orientation: landscape) and (pointer: coarse) {
+                    /* Touch landscape: drop the arrow columns; swipe and tap handle navigation */
+                    .nav-col { display: none; }
                 }
             ''')
         ),
