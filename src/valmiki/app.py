@@ -1090,7 +1090,7 @@ def manifest():
         "name": "Valmiki Ramayana Reader",
         "short_name": "Valmiki",
         "start_url": "/",
-        "display": "standalone",
+        "display": "fullscreen",
         "background_color": "#000000",
         "theme_color": "#000000",
         "icons": [
