@@ -25,7 +25,7 @@ deploy: test
 	git push origin main
 	$(SSH) $(REMOTE_HOST) 'set -eu; trap "systemctl start $(SERVICE)" EXIT; systemctl stop $(SERVICE); cp --preserve=mode,timestamps --no-clobber $(REMOTE_DB) $(REMOTE_DB).pre-$(DEPLOY_SHA); git -C $(REMOTE_DIR) pull --ff-only; $(REMOTE_UV) --directory $(REMOTE_DIR) sync --frozen; systemctl start $(SERVICE); trap - EXIT'
 	@test "$$($(SSH) $(REMOTE_HOST) 'git -C $(REMOTE_DIR) rev-parse --short HEAD')" = "$(DEPLOY_SHA)"
-	$(SSH) $(REMOTE_HOST) 'systemctl is-active $(SERVICE); curl --fail --silent --output /dev/null --write-out "HTTP %{http_code}\n" http://127.0.0.1:5003/login'
+	$(SSH) $(REMOTE_HOST) 'systemctl is-active $(SERVICE); curl --fail --silent --retry 15 --retry-delay 1 --retry-connrefused --output /dev/null --write-out "HTTP %{http_code}\n" http://127.0.0.1:5003/login'
 
 logs:
 	tail -f $(DATA_DIR)/logs/valmiki.jsonl
