@@ -865,6 +865,30 @@ def _parse_int(value: str | None, default: int) -> int:
         return default
 
 
+def _split_padas(line: str) -> list[str]:
+    """Split a sloka line at the space nearest its midpoint.
+
+    >>> _split_padas('aa bb cc dd')
+    ['aa bb', 'cc dd']
+    >>> _split_padas('nospace')
+    ['nospace']
+    """
+    line = line.strip()
+    spaces = [i for i, ch in enumerate(line) if ch == ' ']
+    if not spaces:
+        return [line]
+    cut = min(spaces, key=lambda i: abs(i - len(line) / 2))
+    return [line[:cut].strip(), line[cut + 1:].strip()]
+
+
+def _sloka_lines(text: str):
+    """One `.sloka-line` per newline line; one `.pada` span per half."""
+    return [
+        Div(*[Span(p, cls='pada') for p in _split_padas(line)], cls='sloka-line')
+        for line in text.split('\n') if line.strip()
+    ]
+
+
 def _ordinal(n: int) -> str:
     if 10 <= (n % 100) <= 20:
         suffix = 'th'
@@ -1643,7 +1667,7 @@ async def sloka(kanda: int, sarga: int, sloka_num: int, request: Request):
 
     sloka_content = Div(
         H4(sloka_data['sloka_num'], style='text-align:center; font-size:1.5em; color:#888; margin-bottom:20px'),
-        H3(sloka_text, cls='telugu-text', style='text-align:center; white-space:pre-line; font-size:1.8em; line-height:1.8; margin-bottom:40px'),
+        Div(*_sloka_lines(sloka_text), cls='telugu-text sloka-text', style='text-align:center; font-size:1.8em; margin-bottom:40px'),
         H2(bhaavam, style='text-align:center; font-size:1.3em; line-height:1.6; color:#ccc; max-width:700px; margin:0 auto'),
         end_marker if end_marker else None,
         style='max-width:900px; margin:0 auto'
@@ -1854,7 +1878,12 @@ async def sloka(kanda: int, sarga: int, sloka_num: int, request: Request):
             Style('''
                 * { margin:0; padding:0; box-sizing:border-box; font-family: "Noto Sans", system-ui, -apple-system, sans-serif; font-weight: 500; }
                 .telugu-text { font-family: "Noto Sans Telugu", "Noto Sans", sans-serif; font-weight: 500; }
-                
+                /* Line break = large vertical gap. Pada break = wide horizontal gap; never wraps inside a pada. */
+                .sloka-line { line-height: 1.5; }
+                .sloka-line + .sloka-line { margin-top: 0.9em; }
+                .pada { display: inline-block; }
+                .pada + .pada { margin-left: 1.2em; }
+
                 /* Rotation hint - hidden by default */
                 .rotation-hint {
                     display: none !important;
@@ -1865,6 +1894,9 @@ async def sloka(kanda: int, sarga: int, sloka_num: int, request: Request):
                     /* Portrait: give side nav width back to the text; swipe replaces it */
                     .nav-col { display: none; }
                     .sloka-center { padding: 40px 12px !important; }
+                    /* Portrait: one pada per row; second pada indented, tight under the first */
+                    .pada { display: block; }
+                    .pada + .pada { margin-left: 0; padding-left: 1.5em; }
                     .rotation-hint {
                         display: flex !important;
                         align-items: center;
