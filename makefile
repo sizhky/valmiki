@@ -4,6 +4,7 @@ REMOTE_HOST?=hetzner-first-machine
 REMOTE_DIR?=/root/valmiki
 REMOTE_DB?=/var/lib/valmiki/valmiki.db
 SERVICE?=valmiki
+REMOTE_UV?=/root/.local/bin/uv
 SSH=ssh -T -o RemoteCommand=none
 DEPLOY_SHA=$(shell git rev-parse --short HEAD)
 DB_REMOTE=$(REMOTE_HOST):$(REMOTE_DB)
@@ -22,7 +23,7 @@ deploy: test
 	@git diff --quiet && git diff --cached --quiet || (echo "Deploy requires a clean commit"; exit 1)
 	$(SSH) $(REMOTE_HOST) 'test "$$(git -C $(REMOTE_DIR) branch --show-current)" = "main" && git -C $(REMOTE_DIR) diff --quiet && git -C $(REMOTE_DIR) diff --cached --quiet'
 	git push origin main
-	$(SSH) $(REMOTE_HOST) 'set -eu; trap "systemctl start $(SERVICE)" EXIT; systemctl stop $(SERVICE); cp --preserve=mode,timestamps --no-clobber $(REMOTE_DB) $(REMOTE_DB).pre-$(DEPLOY_SHA); git -C $(REMOTE_DIR) pull --ff-only; systemctl start $(SERVICE); trap - EXIT'
+	$(SSH) $(REMOTE_HOST) 'set -eu; trap "systemctl start $(SERVICE)" EXIT; systemctl stop $(SERVICE); cp --preserve=mode,timestamps --no-clobber $(REMOTE_DB) $(REMOTE_DB).pre-$(DEPLOY_SHA); git -C $(REMOTE_DIR) pull --ff-only; $(REMOTE_UV) --directory $(REMOTE_DIR) sync --frozen; systemctl start $(SERVICE); trap - EXIT'
 	@test "$$($(SSH) $(REMOTE_HOST) 'git -C $(REMOTE_DIR) rev-parse --short HEAD')" = "$(DEPLOY_SHA)"
 	$(SSH) $(REMOTE_HOST) 'systemctl is-active $(SERVICE); curl --fail --silent --output /dev/null --write-out "HTTP %{http_code}\n" http://127.0.0.1:5003/login'
 
