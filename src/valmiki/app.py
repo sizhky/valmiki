@@ -1091,6 +1091,7 @@ def manifest():
         "short_name": "Valmiki",
         "start_url": "/",
         "display": "fullscreen",
+        "display_override": ["fullscreen", "standalone"],
         "background_color": "#000000",
         "theme_color": "#000000",
         "icons": [
