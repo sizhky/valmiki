@@ -1876,7 +1876,7 @@ async def sloka(kanda: int, sarga: int, sloka_num: int, request: Request):
             Link(rel='manifest', href='/manifest.webmanifest'),
             Script(src='https://unpkg.com/htmx.org@1.9.12'),
             Style('''
-                * { margin:0; padding:0; box-sizing:border-box; font-family: "Noto Sans", system-ui, -apple-system, sans-serif; font-weight: 500; }
+                * { margin:0; padding:0; box-sizing:border-box; font-family: "Noto Sans", system-ui, -apple-system, sans-serif; font-weight: 500; -webkit-tap-highlight-color: transparent; }
                 .telugu-text { font-family: "Noto Sans Telugu", "Noto Sans", sans-serif; font-weight: 500; }
                 /* Line break = large vertical gap. Pada break = wide horizontal gap; never wraps inside a pada. */
                 .sloka-line { line-height: 1.5; }
