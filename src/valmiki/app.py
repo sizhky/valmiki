@@ -1737,7 +1737,7 @@ async def sloka(kanda: int, sarga: int, sloka_num: int, request: Request):
             Div(
                 style=f'width:{progress_pct:.2f}%; height:100%; background:#fbbf24; transition: width 0.2s ease'
             ),
-            style='position:fixed; top:0; left:0; right:0; height:6px; background:#1a1a1a; z-index:9999'
+            style='position:fixed; bottom:12px; left:0; right:0; height:6px; background:#1a1a1a; z-index:9999'
         ),
 
         # Kanda progress bar
@@ -1745,7 +1745,7 @@ async def sloka(kanda: int, sarga: int, sloka_num: int, request: Request):
             Div(
                 style=f'width:{kanda_pct:.2f}%; height:100%; background:#f59e0b; transition: width 0.2s ease'
             ),
-            style='position:fixed; top:6px; left:0; right:0; height:6px; background:#111; z-index:9998'
+            style='position:fixed; bottom:6px; left:0; right:0; height:6px; background:#111; z-index:9998'
         ),
 
         # Ramayana progress bar
@@ -1753,7 +1753,7 @@ async def sloka(kanda: int, sarga: int, sloka_num: int, request: Request):
             Div(
                 style=f'width:{ramayana_pct:.2f}%; height:100%; background:#d97706; transition: width 0.2s ease'
             ),
-            style='position:fixed; top:12px; left:0; right:0; height:6px; background:#0d0d0d; z-index:9997'
+            style='position:fixed; bottom:0; left:0; right:0; height:6px; background:#0d0d0d; z-index:9997'
         ),
         
         # Top-right controls
