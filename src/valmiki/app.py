@@ -1758,12 +1758,14 @@ async def sloka(kanda: int, sarga: int, sloka_num: int, request: Request):
                       'hx-swap': 'outerHTML',
                       'hx-push-url': 'true',
                   }),
+                cls='nav-col',
                 style='flex:0 0 8%'
             ),
             
             # Center content (clickable to go next)
             Div(
                 sloka_content,
+                cls='sloka-center',
                 style='flex:1; padding:40px 20px; display:flex; align-items:center; justify-content:center; color:white; cursor:pointer',
                 **{
                     'hx-get': next_url,
@@ -1785,6 +1787,7 @@ async def sloka(kanda: int, sarga: int, sloka_num: int, request: Request):
                       'hx-swap': 'outerHTML',
                       'hx-push-url': 'true',
                   }),
+                cls='nav-col',
                 style='flex:0 0 8%'
             ),
             
@@ -1808,6 +1811,22 @@ async def sloka(kanda: int, sarga: int, sloka_num: int, request: Request):
                 }}
             }};
             document.addEventListener('keydown', window._slokaKeyHandler);
+            // Swipe navigation for portrait, where .nav-col is hidden (reset handler on swap)
+            if (window._slokaSwipe) {{
+                document.removeEventListener('touchstart', window._slokaSwipe.start);
+                document.removeEventListener('touchend', window._slokaSwipe.end);
+            }}
+            window._slokaSwipe = {{
+                start: (e) => {{ window._slokaSwipe.x = e.touches[0].clientX; window._slokaSwipe.y = e.touches[0].clientY; }},
+                end: (e) => {{
+                    const dx = e.changedTouches[0].clientX - window._slokaSwipe.x;
+                    const dy = e.changedTouches[0].clientY - window._slokaSwipe.y;
+                    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy)) return;
+                    document.getElementById(dx > 0 ? 'prev' : 'next').click();
+                }},
+            }};
+            document.addEventListener('touchstart', window._slokaSwipe.start, {{passive: true}});
+            document.addEventListener('touchend', window._slokaSwipe.end, {{passive: true}});
             {f"localStorage.setItem('anonLastKanda', '{kanda}'); localStorage.setItem('anonLastSarga', '{sarga}');" if is_anon else ""}
         '''),
         
@@ -1843,6 +1862,9 @@ async def sloka(kanda: int, sarga: int, sloka_num: int, request: Request):
                 
                 /* Show rotation hint ONLY on mobile/tablet portrait mode */
                 @media screen and (max-width: 1024px) and (orientation: portrait) {
+                    /* Portrait: give side nav width back to the text; swipe replaces it */
+                    .nav-col { display: none; }
+                    .sloka-center { padding: 40px 12px !important; }
                     .rotation-hint {
                         display: flex !important;
                         align-items: center;
