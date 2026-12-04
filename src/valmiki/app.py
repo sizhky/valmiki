@@ -1090,27 +1090,26 @@ def manifest():
         "name": "Valmiki Ramayana Reader",
         "short_name": "Valmiki",
         "start_url": "/",
+        "scope": "/",
         "display": "fullscreen",
         "display_override": ["fullscreen", "standalone"],
         "background_color": "#000000",
         "theme_color": "#000000",
         "icons": [
-            {
-                "src": "/icon.svg",
-                "sizes": "any",
-                "type": "image/svg+xml"
-            }
+            {"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml"},
         ]
     }
     return JSONResponse(payload, media_type='application/manifest+json')
 
 
-@rt('/static/favicon.png')
-def favicon_png():
-    """Serve site favicon."""
-    path = Path(__file__).resolve().parents[2] / 'static' / 'favicon.png'
+@rt('/static/{name}.png')
+def static_png(name: str):
+    """Serve a PNG from static/, such as favicon.png or the PWA icon-192.png."""
+    path = Path(__file__).resolve().parents[2] / 'static' / f'{Path(name).name}.png'
     if not path.exists():
-        return Response('favicon not found', status_code=404)
+        return Response('png not found', status_code=404)
     return Response(path.read_bytes(), media_type='image/png')
 
 
@@ -1520,6 +1519,7 @@ def home(request: Request):
             Link(rel='icon', href='/static/favicon.png', type='image/png'),
             Meta(name='viewport', content='width=device-width, initial-scale=1, viewport-fit=cover'),
             Meta(name='theme-color', content='#000000'),
+            Meta(name='mobile-web-app-capable', content='yes'),
             Meta(name='apple-mobile-web-app-capable', content='yes'),
             Meta(name='apple-mobile-web-app-status-bar-style', content='black-translucent'),
             Meta(name='apple-mobile-web-app-title', content='Valmiki'),
@@ -1871,6 +1871,7 @@ async def sloka(kanda: int, sarga: int, sloka_num: int, request: Request):
             Link(rel='stylesheet', href='https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@500&family=Noto+Sans:wght@500&display=swap'),
             Meta(name='viewport', content='width=device-width, initial-scale=1, viewport-fit=cover'),
             Meta(name='theme-color', content='#000000'),
+            Meta(name='mobile-web-app-capable', content='yes'),
             Meta(name='apple-mobile-web-app-capable', content='yes'),
             Meta(name='apple-mobile-web-app-status-bar-style', content='black-translucent'),
             Meta(name='apple-mobile-web-app-title', content='Valmiki'),
@@ -2098,6 +2099,7 @@ def get_bookmarks(request: Request):
             Link(rel='icon', href='/static/favicon.png', type='image/png'),
             Meta(name='viewport', content='width=device-width, initial-scale=1, viewport-fit=cover'),
             Meta(name='theme-color', content='#000000'),
+            Meta(name='mobile-web-app-capable', content='yes'),
             Meta(name='apple-mobile-web-app-capable', content='yes'),
             Meta(name='apple-mobile-web-app-status-bar-style', content='black-translucent'),
             Meta(name='apple-mobile-web-app-title', content='Valmiki'),
